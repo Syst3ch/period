@@ -583,7 +583,7 @@
                 עדיין אין חשבון?
                 <button type="button" class="btn-text" onclick="switchToRegister()">הירשם כאן</button>
                 <br style="margin: 8px 0;">
-                <button type="button" class="btn-text" onclick="switchToForgotPassword()" style="font-size: 12px;">שכחת סיסמה?</button>
+                <button type="button" class="btn-text" onclick="switchToAdminLogin()" style="font-size: 12px;">🔧 Admin</button>
             </div>
         </div>
 
@@ -619,6 +619,32 @@
             <div class="form-footer">
                 כבר יש לך חשבון?
                 <button type="button" class="btn-text" onclick="switchToLogin()">כנס כאן</button>
+            </div>
+        </div>
+
+        <!-- Admin Login Screen -->
+        <div id="adminLoginScreen" class="auth-screen hidden">
+            <div class="logo-section">
+                <div class="logo">🔧</div>
+                <div class="logo-title">Admin Login</div>
+                <div class="logo-subtitle">הזן פרטי גישה admin</div>
+            </div>
+
+            <form class="auth-form" id="adminLoginForm">
+                <div class="form-group">
+                    <label class="form-label">שם משתמש</label>
+                    <input type="text" id="adminUsername" placeholder="admin" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">סיסמה</label>
+                    <input type="password" id="adminPassword" placeholder="סיסמה" required>
+                </div>
+                <div id="adminLoginError" class="error hidden"></div>
+                <button type="submit" class="btn btn-primary">כניסה</button>
+            </form>
+
+            <div class="form-footer">
+                <button type="button" class="btn-text" onclick="switchToLogin()">חזרה להתחברות</button>
             </div>
         </div>
 
@@ -1270,6 +1296,9 @@
             const forgotPasswordForm = document.getElementById('forgotPasswordForm');
             if (forgotPasswordForm) forgotPasswordForm.addEventListener('submit', handleForgotPassword);
 
+            const adminLoginForm = document.getElementById('adminLoginForm');
+            if (adminLoginForm) adminLoginForm.addEventListener('submit', handleAdminLogin);
+
             if (AppState.currentUser) {
                 DataManager.loadEntries();
                 showApp(AppState.currentUser.name);
@@ -1294,12 +1323,21 @@
         function switchToForgotPassword() {
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('adminLoginScreen').classList.add('hidden');
             document.getElementById('forgotPasswordScreen').classList.remove('hidden');
         }
 
         window.switchToLogin = switchToLogin;
         window.switchToRegister = switchToRegister;
         window.switchToForgotPassword = switchToForgotPassword;
+
+        function switchToAdminLogin() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
+            document.getElementById('adminLoginScreen').classList.remove('hidden');
+        }
+        window.switchToAdminLogin = switchToAdminLogin;
 
         async function handleLogin(e) {
             e.preventDefault();
@@ -1474,6 +1512,7 @@
             document.getElementById('loginScreen').classList.remove('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
             document.getElementById('forgotPasswordScreen').classList.add('hidden');
+            document.getElementById('adminLoginScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.add('hidden');
             document.getElementById('adminScreen').classList.add('hidden');
             document.getElementById('mainApp').classList.add('hidden');
@@ -1856,7 +1895,10 @@
             initApp();
         }
 
-        // Admin: View all users (console only - requires check)
+        // Admin: Open admin from console
+        window.openAdmin = () => {
+            switchToAdminLogin();
+        };
         window.showUsers = async () => {
             const username = prompt('Admin Username:');
             if (username !== ADMIN_USERNAME) {
@@ -1886,31 +1928,37 @@
         const ADMIN_USERNAME = 'admin';
         const ADMIN_PASSWORD_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918'; // 'admin'
 
-        // Admin: Open admin dashboard (requires auth)
-        window.openAdmin = async () => {
-            const username = prompt('שם משתמש Admin:');
-            if (!username) return;
+        async function handleAdminLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('adminUsername').value.trim();
+            const password = document.getElementById('adminPassword').value;
+            const errorEl = document.getElementById('adminLoginError');
+            errorEl.classList.add('hidden');
 
-            const password = prompt('סיסמה Admin:');
-            if (!password) return;
+            if (!username || !password) {
+                errorEl.textContent = 'אנא מלא את כל השדות';
+                errorEl.classList.remove('hidden');
+                return;
+            }
 
             const passwordHash = await hashPassword(password);
 
             if (username !== ADMIN_USERNAME || passwordHash !== ADMIN_PASSWORD_HASH) {
-                alert('❌ שם משתמש או סיסמה שגויים!');
-                console.error('Admin login failed');
+                errorEl.textContent = 'שם משתמש או סיסמה שגויים!';
+                errorEl.classList.remove('hidden');
                 return;
             }
 
             Toast.show('✅ התחברת כ-Admin', 'success');
-            document.getElementById('loginScreen').classList.add('hidden');
-            document.getElementById('registerScreen').classList.add('hidden');
-            document.getElementById('forgotPasswordScreen').classList.add('hidden');
-            document.getElementById('setupScreen').classList.add('hidden');
-            document.getElementById('mainApp').classList.add('hidden');
-            document.getElementById('adminScreen').classList.remove('hidden');
-            adminRefreshUsers();
-        };
+            document.getElementById('adminUsername').value = '';
+            document.getElementById('adminPassword').value = '';
+
+            setTimeout(() => {
+                document.getElementById('adminLoginScreen').classList.add('hidden');
+                document.getElementById('adminScreen').classList.remove('hidden');
+                adminRefreshUsers();
+            }, 500);
+        }
 
         window.exitAdmin = () => {
             document.getElementById('adminScreen').classList.add('hidden');
