@@ -1274,6 +1274,12 @@
 
         // Initialize
         function initApp() {
+            // Check if any users exist - initialize if not
+            if (!localStorage.getItem('perioday_users')) {
+                localStorage.setItem('perioday_users', JSON.stringify({}));
+            }
+            console.log('🔍 Users in system:', Object.keys(JSON.parse(localStorage.getItem('perioday_users'))).length);
+
             // Init theme and notifications
             ThemeManager.init();
             Notifications.requestPermission();
@@ -1970,6 +1976,9 @@
             const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
             const tbody = document.getElementById('usersTableBody');
             tbody.innerHTML = '';
+
+            console.log('📊 Users loaded:', users);
+            console.log('Total users:', Object.keys(users).length);
 
             // Statistics
             document.getElementById('totalUsers').textContent = Object.keys(users).length;
