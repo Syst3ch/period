@@ -1856,19 +1856,53 @@
             initApp();
         }
 
-        // Admin: View all users
-        window.showUsers = () => {
+        // Admin: View all users (console only - requires check)
+        window.showUsers = async () => {
+            const username = prompt('Admin Username:');
+            if (username !== ADMIN_USERNAME) {
+                console.error('❌ Access denied');
+                return;
+            }
+
+            const password = prompt('Admin Password:');
+            if (!password) return;
+
+            const passwordHash = await hashPassword(password);
+            if (passwordHash !== ADMIN_PASSWORD_HASH) {
+                console.error('❌ Invalid password');
+                return;
+            }
+
             const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
             console.table(Object.entries(users).map(([username, data]) => ({
                 'שם משתמש': username,
                 'שם מלא': data.name,
                 'סיסמה (hashed)': data.password.substring(0, 16) + '...'
             })));
-            alert(`סה"כ משתמשים: ${Object.keys(users).length}`);
+            console.log(`✅ סה"כ משתמשים: ${Object.keys(users).length}`);
         };
 
-        // Admin: Open admin dashboard
-        window.openAdmin = () => {
+        // Admin credentials (change these!)
+        const ADMIN_USERNAME = 'admin';
+        const ADMIN_PASSWORD_HASH = '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918'; // 'admin'
+
+        // Admin: Open admin dashboard (requires auth)
+        window.openAdmin = async () => {
+            const username = prompt('שם משתמש Admin:');
+            if (!username) return;
+
+            const password = prompt('סיסמה Admin:');
+            if (!password) return;
+
+            const passwordHash = await hashPassword(password);
+
+            if (username !== ADMIN_USERNAME || passwordHash !== ADMIN_PASSWORD_HASH) {
+                alert('❌ שם משתמש או סיסמה שגויים!');
+                console.error('Admin login failed');
+                return;
+            }
+
+            Toast.show('✅ התחברת כ-Admin', 'success');
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
             document.getElementById('forgotPasswordScreen').classList.add('hidden');
