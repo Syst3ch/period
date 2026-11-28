@@ -207,6 +207,12 @@
         input[type="date"] {
             font-size: 16px !important;
             min-height: 48px;
+            color: var(--text-main) !important;
+            font-weight: 500;
+        }
+
+        input[type="date"]::placeholder {
+            color: var(--text-sub);
         }
 
         input[type="date"]:focus,
@@ -908,7 +914,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">תאריך התחלה</label>
-                    <input type="date" id="date">
+                    <input type="date" id="date" style="color: var(--text-main); font-weight: 500;">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                     <div class="form-group" style="margin-bottom: 0;">
