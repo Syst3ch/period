@@ -1780,6 +1780,17 @@
         } else {
             initApp();
         }
+
+        // Admin: View all users
+        window.showUsers = () => {
+            const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+            console.table(Object.entries(users).map(([username, data]) => ({
+                'שם משתמש': username,
+                'שם מלא': data.name,
+                'סיסמה (hashed)': data.password.substring(0, 16) + '...'
+            })));
+            alert(`סה"כ משתמשים: ${Object.keys(users).length}`);
+        };
     </script>
 </body>
 </html>
