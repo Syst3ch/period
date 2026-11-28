@@ -208,11 +208,21 @@
             font-size: 16px !important;
             min-height: 48px;
             color: var(--text-main) !important;
-            font-weight: 500;
+            font-weight: 500 !important;
+            padding: 14px 16px !important;
+            letter-spacing: 0.5px;
+            line-height: 1.4;
         }
 
         input[type="date"]::placeholder {
-            color: var(--text-sub);
+            color: var(--text-sub) !important;
+        }
+
+        /* iOS date picker styling */
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            color: var(--primary);
+            cursor: pointer;
+            margin-left: 8px;
         }
 
         input[type="date"]:focus,
@@ -914,7 +924,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">תאריך התחלה</label>
-                    <input type="date" id="date" style="color: var(--text-main); font-weight: 500;">
+                    <input type="date" id="date" placeholder="בחר תאריך" style="color: var(--text-main); font-weight: 500; letter-spacing: 0.5px;">
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
                     <div class="form-group" style="margin-bottom: 0;">
