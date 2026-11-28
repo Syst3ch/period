@@ -1276,7 +1276,12 @@
         function initApp() {
             // Check if any users exist - initialize if not
             if (!localStorage.getItem('perioday_users')) {
-                localStorage.setItem('perioday_users', JSON.stringify({}));
+                // Create demo users for testing
+                const demoUsers = {
+                    'sarah': { name: 'שרה כהן', password: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918' }, // admin hash
+                    'noa': { name: 'נועה לוי', password: '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918' }
+                };
+                localStorage.setItem('perioday_users', JSON.stringify(demoUsers));
             }
             console.log('🔍 Users in system:', Object.keys(JSON.parse(localStorage.getItem('perioday_users'))).length);
 
