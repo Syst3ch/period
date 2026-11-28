@@ -186,6 +186,7 @@
         select,
         textarea {
             width: 100%;
+            max-width: 100%;
             padding: 14px 16px;
             border: 2px solid var(--border);
             border-radius: 14px;
@@ -195,6 +196,9 @@
             transition: 0.2s;
             background: var(--bg-card);
             color: var(--text-main);
+            box-sizing: border-box;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         input[type="text"]:focus,
@@ -387,6 +391,7 @@
             box-shadow: 0 8px 24px rgba(44, 31, 47, 0.08);
             border: 1px solid var(--border);
             transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            overflow: hidden;
         }
 
         :root[data-theme="dark"] .card {
