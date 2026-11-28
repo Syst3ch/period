@@ -1962,6 +1962,16 @@
             setTimeout(() => {
                 document.getElementById('adminLoginScreen').classList.add('hidden');
                 document.getElementById('adminScreen').classList.remove('hidden');
+
+                // Check users count
+                const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+                const userCount = Object.keys(users).length;
+                if (userCount === 0) {
+                    Toast.show('⚠️ אין משתמשים רשומים עדיין', 'warning');
+                } else {
+                    Toast.show(`👥 ${userCount} משתמש(ים) רשומ(ים)`, 'info');
+                }
+
                 adminRefreshUsers();
             }, 500);
         }
