@@ -582,6 +582,8 @@
             <div class="form-footer">
                 עדיין אין חשבון?
                 <button type="button" class="btn-text" onclick="switchToRegister()">הירשם כאן</button>
+                <br style="margin: 8px 0;">
+                <button type="button" class="btn-text" onclick="switchToForgotPassword()" style="font-size: 12px;">שכחת סיסמה?</button>
             </div>
         </div>
 
@@ -620,7 +622,36 @@
             </div>
         </div>
 
-        <!-- Setup Screen -->
+        <!-- Forgot Password Screen -->
+        <div id="forgotPasswordScreen" class="auth-screen hidden">
+            <div class="logo-section">
+                <div class="logo">🔑</div>
+                <div class="logo-title">איפוס סיסמה</div>
+                <div class="logo-subtitle">הזן שם משתמש לאיפוס סיסמתך</div>
+            </div>
+
+            <form class="auth-form" id="forgotPasswordForm">
+                <div class="form-group">
+                    <label class="form-label">שם משתמש</label>
+                    <input type="text" id="resetUsername" placeholder="הכנס שם משתמש" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">סיסמה חדשה</label>
+                    <input type="password" id="resetPassword" placeholder="בחר סיסמה חדשה" required>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">אישור סיסמה</label>
+                    <input type="password" id="resetPasswordConfirm" placeholder="אשר סיסמה" required>
+                </div>
+                <div id="resetError" class="error hidden"></div>
+                <button type="submit" class="btn btn-primary">איפוס סיסמה</button>
+            </form>
+
+            <div class="form-footer">
+                זכרת את הסיסמה?
+                <button type="button" class="btn-text" onclick="switchToLogin()">חזרה להתחברות</button>
+            </div>
+        </div>
         <div id="setupScreen" class="auth-screen hidden">
             <div class="logo-section">
                 <div class="logo">⚙️</div>
@@ -1163,6 +1194,9 @@
             if (registerForm) registerForm.addEventListener('submit', handleRegister);
             if (setupForm) setupForm.addEventListener('submit', handleSetup);
 
+            const forgotPasswordForm = document.getElementById('forgotPasswordForm');
+            if (forgotPasswordForm) forgotPasswordForm.addEventListener('submit', handleForgotPassword);
+
             if (AppState.currentUser) {
                 DataManager.loadEntries();
                 showApp(AppState.currentUser.name);
@@ -1174,16 +1208,25 @@
         // Auth Functions
         function switchToLogin() {
             document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('loginScreen').classList.remove('hidden');
         }
 
         function switchToRegister() {
             document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('registerScreen').classList.remove('hidden');
+        }
+
+        function switchToForgotPassword() {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.remove('hidden');
         }
 
         window.switchToLogin = switchToLogin;
         window.switchToRegister = switchToRegister;
+        window.switchToForgotPassword = switchToForgotPassword;
 
         async function handleLogin(e) {
             e.preventDefault();
@@ -1300,9 +1343,64 @@
             showApp(AppState.currentUser.name);
         }
 
+        async function handleForgotPassword(e) {
+            e.preventDefault();
+            const username = document.getElementById('resetUsername').value.trim();
+            const password = document.getElementById('resetPassword').value;
+            const passwordConfirm = document.getElementById('resetPasswordConfirm').value;
+            const errorEl = document.getElementById('resetError');
+            errorEl.classList.add('hidden');
+
+            if (!username || !password || !passwordConfirm) {
+                errorEl.textContent = 'אנא מלא את כל השדות';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            const passwordError = Validator.password(password);
+            if (passwordError) {
+                errorEl.textContent = passwordError;
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            if (password !== passwordConfirm) {
+                errorEl.textContent = 'הסיסמאות אינן תואמות';
+                errorEl.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                const users = JSON.parse(localStorage.getItem(USERS_KEY) || '{}');
+                if (!users[username]) {
+                    errorEl.textContent = 'שם משתמש זה לא קיים';
+                    errorEl.classList.remove('hidden');
+                    return;
+                }
+
+                const passwordHash = await hashPassword(password);
+                users[username].password = passwordHash;
+                localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+                Toast.show('סיסמה שונתה בהצלחה! 🔐', 'success');
+
+                // Clear form and return to login
+                document.getElementById('resetUsername').value = '';
+                document.getElementById('resetPassword').value = '';
+                document.getElementById('resetPasswordConfirm').value = '';
+
+                setTimeout(() => switchToLogin(), 1000);
+            } catch (err) {
+                console.error('Password reset error:', err);
+                errorEl.textContent = 'שגיאה בשנוי סיסמה. אנא נסי שוב';
+                errorEl.classList.remove('hidden');
+            }
+        }
+
         function showLoginScreen() {
             document.getElementById('loginScreen').classList.remove('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.add('hidden');
             document.getElementById('mainApp').classList.add('hidden');
         }
@@ -1310,6 +1408,7 @@
         function showSetupScreen() {
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.remove('hidden');
             document.getElementById('mainApp').classList.add('hidden');
         }
@@ -1325,6 +1424,7 @@
         function showApp(name) {
             document.getElementById('loginScreen').classList.add('hidden');
             document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.add('hidden');
             document.getElementById('mainApp').classList.remove('hidden');
             document.getElementById('greeting').textContent = `${getGreeting()}, ${name} 🌸`;
