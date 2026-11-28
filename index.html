@@ -671,6 +671,79 @@
             </form>
         </div>
 
+        <!-- Admin Dashboard -->
+        <div id="adminScreen" class="app hidden">
+            <div class="header">
+                <div>
+                    <div class="greeting">🔧 לוח ניהול</div>
+                    <div class="greeting-sub">ניהול משתמשים ואפליקציה</div>
+                </div>
+                <div class="header-actions">
+                    <button onclick="exitAdmin()" class="btn-logout">חזור</button>
+                </div>
+            </div>
+
+            <!-- Statistics -->
+            <div class="card">
+                <div class="card-title">📊 סטטיסטיקה</div>
+                <div class="grid">
+                    <div class="stat-box">
+                        <div class="stat-label">סה"כ משתמשים</div>
+                        <div class="stat-value" id="totalUsers">0</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-label">אחסון בשימוש</div>
+                        <div class="stat-value" id="storageUsage">0%</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Users Table -->
+            <div class="card">
+                <div class="card-title">👥 משתמשים רשומים</div>
+                <div id="usersTable" style="overflow-x: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+                        <thead style="background: var(--bg-card-subtle); border-bottom: 2px solid var(--border);">
+                            <tr>
+                                <th style="padding: 10px; text-align: right;">שם משתמש</th>
+                                <th style="padding: 10px; text-align: right;">שם מלא</th>
+                                <th style="padding: 10px; text-align: right;">הרשמה</th>
+                                <th style="padding: 10px; text-align: center;">פעולות</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Add User -->
+            <div class="card">
+                <div class="card-title">➕ הוסף משתמש חדש</div>
+                <div class="form-group">
+                    <label class="form-label">שם משתמש</label>
+                    <input type="text" id="adminNewUsername" placeholder="שם משתמש">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">שם מלא</label>
+                    <input type="text" id="adminNewName" placeholder="שם מלא">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">סיסמה</label>
+                    <input type="password" id="adminNewPassword" placeholder="סיסמה">
+                </div>
+                <button class="btn btn-primary" onclick="adminAddUser()" style="margin-top: 0;">הוסף משתמש</button>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="card" style="border-color: #ff5fb8; opacity: 0.8;">
+                <div class="card-title" style="color: #ff5fb8;">⚠️ אזור סכנה</div>
+                <button class="btn btn-secondary" onclick="adminClearAll()" style="color: #ff5fb8; border-color: #ff5fb8; margin-top: 0;">מחק את כל הנתונים</button>
+                <p style="font-size: 12px; color: var(--text-sub); margin-top: 10px;">⚠️ זה ימחוק את כל המשתמשים וכל הנתונים - פעולה בלתי הפיכה!</p>
+            </div>
+        </div>
+
         <!-- Main App -->
         <div id="mainApp" class="app hidden">
             <div class="header">
@@ -1402,6 +1475,7 @@
             document.getElementById('registerScreen').classList.add('hidden');
             document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('adminScreen').classList.add('hidden');
             document.getElementById('mainApp').classList.add('hidden');
         }
 
@@ -1426,6 +1500,7 @@
             document.getElementById('registerScreen').classList.add('hidden');
             document.getElementById('forgotPasswordScreen').classList.add('hidden');
             document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('adminScreen').classList.add('hidden');
             document.getElementById('mainApp').classList.remove('hidden');
             document.getElementById('greeting').textContent = `${getGreeting()}, ${name} 🌸`;
             document.getElementById('modeDisplay').textContent = `מצב: ${AppState.userMode === 'regular' ? 'מעקב רגיל' : 'תכנון היריון'}`;
@@ -1790,6 +1865,133 @@
                 'סיסמה (hashed)': data.password.substring(0, 16) + '...'
             })));
             alert(`סה"כ משתמשים: ${Object.keys(users).length}`);
+        };
+
+        // Admin: Open admin dashboard
+        window.openAdmin = () => {
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('registerScreen').classList.add('hidden');
+            document.getElementById('forgotPasswordScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('adminScreen').classList.remove('hidden');
+            adminRefreshUsers();
+        };
+
+        window.exitAdmin = () => {
+            document.getElementById('adminScreen').classList.add('hidden');
+            showLoginScreen();
+        };
+
+        // Admin: Refresh users table
+        function adminRefreshUsers() {
+            const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = '';
+
+            // Statistics
+            document.getElementById('totalUsers').textContent = Object.keys(users).length;
+
+            let storageSize = 0;
+            for (let key in localStorage) {
+                if (localStorage.hasOwnProperty(key)) {
+                    storageSize += localStorage[key].length + key.length;
+                }
+            }
+            const storagePercent = Math.round((storageSize / 1024 / 5120) * 100);
+            document.getElementById('storageUsage').textContent = storagePercent + '%';
+
+            // Add rows
+            Object.entries(users).forEach(([username, data]) => {
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid var(--border)';
+                row.innerHTML = `
+                    <td style="padding: 10px; text-align: right;">${username}</td>
+                    <td style="padding: 10px; text-align: right;">${data.name || '-'}</td>
+                    <td style="padding: 10px; text-align: right; font-size: 12px;">זה עתה</td>
+                    <td style="padding: 10px; text-align: center;">
+                        <button onclick="adminResetPassword('${username}')" class="btn btn-small" style="background: var(--primary); color: white; margin: 0 4px;">🔑 איפוס</button>
+                        <button onclick="adminDeleteUser('${username}')" class="btn btn-small" style="background: #ff5fb8; color: white; margin: 0 4px;">🗑️ מחק</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Admin: Add user
+        window.adminAddUser = async () => {
+            const username = document.getElementById('adminNewUsername').value.trim();
+            const name = document.getElementById('adminNewName').value.trim();
+            const password = document.getElementById('adminNewPassword').value;
+
+            if (!username || !name || !password) {
+                alert('אנא מלא את כל השדות');
+                return;
+            }
+
+            const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+            if (users[username]) {
+                alert('שם משתמש זה כבר קיים');
+                return;
+            }
+
+            const passwordHash = await hashPassword(password);
+            users[username] = { name, password: passwordHash };
+            localStorage.setItem('perioday_users', JSON.stringify(users));
+
+            Toast.show(`משתמש ${name} נוסף בהצלחה! 👥`, 'success');
+            document.getElementById('adminNewUsername').value = '';
+            document.getElementById('adminNewName').value = '';
+            document.getElementById('adminNewPassword').value = '';
+            adminRefreshUsers();
+        };
+
+        // Admin: Reset password
+        window.adminResetPassword = async () => {
+            const username = event.target.closest('button').parentElement.parentElement.children[0].textContent;
+            const newPassword = prompt(`הזן סיסמה חדשה לחשבון ${username}:`);
+
+            if (!newPassword) return;
+
+            const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+            if (!users[username]) {
+                alert('משתמש לא נמצא');
+                return;
+            }
+
+            const passwordHash = await hashPassword(newPassword);
+            users[username].password = passwordHash;
+            localStorage.setItem('perioday_users', JSON.stringify(users));
+
+            Toast.show(`סיסמה של ${username} שונתה בהצלחה! 🔐`, 'success');
+            adminRefreshUsers();
+        };
+
+        // Admin: Delete user
+        window.adminDeleteUser = () => {
+            const username = event.target.closest('button').parentElement.parentElement.children[0].textContent;
+            if (!confirm(`למחוק את המשתמש ${username}? פעולה זו בלתי הפיכה!`)) return;
+
+            const users = JSON.parse(localStorage.getItem('perioday_users') || '{}');
+            delete users[username];
+            localStorage.setItem('perioday_users', JSON.stringify(users));
+
+            // Delete user entries and settings
+            localStorage.removeItem('perioday_entries_' + username);
+            localStorage.removeItem('perioday_settings_' + username);
+
+            Toast.show(`המשתמש ${username} נמחק בהצלחה! 🗑️`, 'success');
+            adminRefreshUsers();
+        };
+
+        // Admin: Clear all data
+        window.adminClearAll = () => {
+            if (!confirm('⚠️ זה ימחוק את כל המשתמשים וכל הנתונים! האם אתה בטוח?')) return;
+            if (!confirm('זה באמת בלתי הפיך! לחץ OK כדי להמשיך')) return;
+
+            localStorage.clear();
+            Toast.show('כל הנתונים נמחקו! 💥', 'success');
+            setTimeout(() => location.reload(), 1000);
         };
     </script>
 </body>
